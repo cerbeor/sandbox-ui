@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "npm",
+    "analytics": false
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "sandbox-ui": {
+      "projectType": "library",
+      "root": "projects/sandbox-ui",
+      "sourceRoot": "projects/sandbox-ui/src",
+      "prefix": "sui",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/sandbox-ui/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/sandbox-ui/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "projects/sandbox-ui/tsconfig.spec.json",
+            "karmaConfig": "projects/sandbox-ui/karma.conf.js"
+          }
+        }
+      }
+    }
+  }
+}

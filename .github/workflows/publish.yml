@@ -1,0 +1,36 @@
+name: Publish
+
+# Push a tag matching the library version (e.g. v0.1.0) to publish it to
+# GitHub Packages as @cerbeor/sandbox-ui.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@cerbeor'
+      - run: npm ci
+      - name: Check the tag matches the library version
+        run: |
+          version=$(node -p "require('./projects/sandbox-ui/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match library version $version" >&2
+            exit 1
+          fi
+      - run: npm run test:ci
+      - run: npm run build
+      - run: npm publish ./dist/sandbox-ui
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
