@@ -10,7 +10,7 @@
     "sandbox-ui": {
       "projectType": "library",
       "root": "projects/sandbox-ui",
-      "sourceRoot": "projects/sandbox-ui/src",
+      "sourceRoot": "projects/sandbox-ui",
       "prefix": "sui",
       "architect": {
         "build": {
@@ -29,7 +29,10 @@
           "builder": "@angular/build:karma",
           "options": {
             "tsConfig": "projects/sandbox-ui/tsconfig.spec.json",
-            "karmaConfig": "projects/sandbox-ui/karma.conf.js"
+            "karmaConfig": "projects/sandbox-ui/karma.conf.js",
+            "include": [
+              "**/*.spec.ts"
+            ]
           }
         }
       }
