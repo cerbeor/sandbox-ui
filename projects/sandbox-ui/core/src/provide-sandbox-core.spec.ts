@@ -1,5 +1,5 @@
 import {HttpRequest} from '@angular/common/http';
-import {Injectable} from '@angular/core';
+import {Injectable, signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {of} from 'rxjs';
 import {AUTH_ADAPTER, AuthAdapter} from './auth-adapter';
@@ -12,6 +12,8 @@ class CookieAuth implements AuthAdapter {
   ensureSession = () => of(true);
   decorateRequest = (req: HttpRequest<unknown>) => req.clone({withCredentials: true});
   sessionExpired = () => undefined;
+  username = signal<string | null>(null);
+  logout = () => undefined;
 }
 
 describe('provideSandboxCore', () => {

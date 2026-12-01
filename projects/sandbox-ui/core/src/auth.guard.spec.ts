@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree} from '@angular/router';
 import {firstValueFrom, isObservable, Observable, of} from 'rxjs';
@@ -9,6 +10,8 @@ function run(authenticated: boolean, loginPath?: string): Promise<boolean | UrlT
     ensureSession: () => of(authenticated),
     decorateRequest: (req) => req,
     sessionExpired: () => undefined,
+    username: signal(null),
+    logout: () => undefined,
   };
   TestBed.configureTestingModule({
     providers: [

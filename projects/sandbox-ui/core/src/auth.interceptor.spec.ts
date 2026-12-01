@@ -1,5 +1,6 @@
 import {HttpClient, HttpRequest, provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
+import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {of} from 'rxjs';
 import {AUTH_ADAPTER, AuthAdapter} from './auth-adapter';
@@ -10,6 +11,8 @@ function setup(adapter: Partial<AuthAdapter> = {}) {
     ensureSession: () => of(true),
     decorateRequest: (req) => req.clone({setHeaders: {Authorization: 'Bearer t0k3n'}}),
     sessionExpired: jasmine.createSpy('sessionExpired'),
+    username: signal(null),
+    logout: () => undefined,
     ...adapter,
   };
   TestBed.configureTestingModule({

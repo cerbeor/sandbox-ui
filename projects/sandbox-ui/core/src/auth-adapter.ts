@@ -1,5 +1,5 @@
 import {HttpRequest} from '@angular/common/http';
-import {InjectionToken} from '@angular/core';
+import {InjectionToken, Signal} from '@angular/core';
 import {Observable} from 'rxjs';
 
 /**
@@ -29,6 +29,12 @@ export interface AuthAdapter {
    * whose own credentials were rejected. Defaults to false for every request.
    */
   isForeignAuthFailure?(req: HttpRequest<unknown>): boolean;
+
+  /** Name of the signed-in user, shown in the topbar; null when signed out. */
+  readonly username: Signal<string | null>;
+
+  /** Ends the session (the topbar's Logout button). */
+  logout(): void;
 }
 
 export const AUTH_ADAPTER = new InjectionToken<AuthAdapter>('AUTH_ADAPTER');
