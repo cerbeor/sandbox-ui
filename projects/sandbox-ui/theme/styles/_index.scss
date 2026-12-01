@@ -1,0 +1,6 @@
+// Entry point for apps that load the shared tokens by package path:
+//   @use '@cerbeor/sandbox-ui/theme/styles' as sui;
+// Apps can also add this folder to `stylePreprocessorOptions.includePaths`
+// and `@use 'variables'`, `@use 'mixins'` and `@use 'theme'` directly.
+@forward 'variables';
+@forward 'mixins';

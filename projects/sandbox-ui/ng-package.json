@@ -3,5 +3,12 @@
   "dest": "../../dist/sandbox-ui",
   "lib": {
     "entryFile": "src/public-api.ts"
-  }
+  },
+  "assets": [
+    {
+      "input": "theme/styles",
+      "glob": "**/*.scss",
+      "output": "theme/styles"
+    }
+  ]
 }
