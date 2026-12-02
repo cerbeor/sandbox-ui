@@ -15,3 +15,4 @@ export * from './error-detail.component';
 export * from './json-viewer-dialog.component';
 export * from './loading-spinner.component';
 export * from './qr-code-card.component';
+export * from './record-tools.component';
