@@ -1,0 +1,78 @@
+import {Component, viewChild} from '@angular/core';
+import {TestBed} from '@angular/core/testing';
+import {JsonViewerDialogComponent} from './json-viewer-dialog.component';
+
+@Component({
+  imports: [JsonViewerDialogComponent],
+  template: `<sui-json-viewer-dialog [header]="header" />`,
+})
+class HostComponent {
+  header = 'Response';
+  readonly viewer = viewChild.required(JsonViewerDialogComponent);
+}
+
+async function render() {
+  const fixture = TestBed.createComponent(HostComponent);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const viewer = fixture.componentInstance.viewer();
+  const show = async (text: string) => {
+    viewer.open(text);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  // p-dialog renders into the document body, not the host element.
+  const dialog = () => document.querySelector('.p-dialog');
+  return {fixture, viewer, show, dialog};
+}
+
+describe('JsonViewerDialogComponent', () => {
+  afterEach(() => document.querySelectorAll('.p-dialog-mask, .p-dialog').forEach((n) => n.remove()));
+
+  it('starts closed', async () => {
+    const {viewer, dialog} = await render();
+
+    expect(viewer.visible()).toBeFalse();
+    expect(dialog()).toBeNull();
+  });
+
+  it('opens on parsed JSON and renders it as a tree', async () => {
+    const {viewer, show, dialog} = await render();
+
+    await show('{"resourceType":"Patient","id":"42"}');
+
+    expect(viewer.visible()).toBeTrue();
+    expect(viewer.json()).toEqual({resourceType: 'Patient', id: '42'});
+    expect(dialog()?.querySelector('ngx-json-viewer')).not.toBeNull();
+    expect(dialog()?.textContent).toContain('Patient');
+  });
+
+  it('scrolls long documents and themes the tree from the PrimeNG tokens', async () => {
+    const {show, dialog} = await render();
+
+    await show('{"a":1}');
+
+    const container = dialog()?.querySelector('.json-viewer-container') as HTMLElement;
+    const style = getComputedStyle(container);
+    expect(style.overflowY).toBe('auto');
+    expect(style.getPropertyValue('--ngx-json-key').trim()).not.toBe('');
+  });
+
+  it('shows the raw text with an error when it is not JSON', async () => {
+    const {viewer, show} = await render();
+
+    await show('MSH|^~\\&|not json');
+
+    expect(viewer.json()).toEqual({error: 'Invalid JSON', raw: 'MSH|^~\\&|not json'});
+    expect(viewer.visible()).toBeTrue();
+  });
+
+  it('uses the header given by the host', async () => {
+    const {show, dialog} = await render();
+
+    await show('{}');
+
+    expect(dialog()?.querySelector('.p-dialog-title')?.textContent).toContain('Response');
+  });
+});
