@@ -25,51 +25,58 @@ export type CodeEditorLanguage = 'hl7v2' | 'json' | 'none';
  * HL7v2 tokens: the segment name at the start of a line, then the field `|`,
  * component `^`, repetition `~` and sub-component `&` separators and the
  * `\F\`, `\S\`, `\T\`, `\R\`, `\E\` and `\X..\` escapes.
+ *
+ * Built on first use, not at module load: a top-level call would keep
+ * CodeMirror in the bundle of every app importing `/ui`, editor or not.
  */
-export const hl7v2Language = StreamLanguage.define<{atLineStart: boolean}>({
-  startState: () => ({atLineStart: true}),
-  token(stream, state) {
-    if (stream.sol()) {
-      state.atLineStart = true;
-    }
+let hl7v2: StreamLanguage<{atLineStart: boolean}> | undefined;
 
-    if (state.atLineStart) {
-      state.atLineStart = false;
-      if (stream.match(/^[A-Z][A-Z0-9]{2}/)) {
-        return 'keyword';
+export function hl7v2Language(): StreamLanguage<{atLineStart: boolean}> {
+  return (hl7v2 ??= StreamLanguage.define<{atLineStart: boolean}>({
+    startState: () => ({atLineStart: true}),
+    token(stream, state) {
+      if (stream.sol()) {
+        state.atLineStart = true;
       }
-    }
 
-    const ch = stream.peek();
-    if (ch === '|') {
-      stream.next();
-      return 'punctuation';
-    }
-    if (ch === '^') {
-      stream.next();
-      return 'operator';
-    }
-    if (ch === '~') {
-      stream.next();
-      return 'meta';
-    }
-    if (ch === '&') {
-      stream.next();
-      return 'atom';
-    }
-
-    if (ch === '\\') {
-      stream.next();
-      if (stream.match(/^[FSTRE]\\/) || stream.match(/^X[0-9A-Fa-f]*\\/)) {
-        return 'escape';
+      if (state.atLineStart) {
+        state.atLineStart = false;
+        if (stream.match(/^[A-Z][A-Z0-9]{2}/)) {
+          return 'keyword';
+        }
       }
+
+      const ch = stream.peek();
+      if (ch === '|') {
+        stream.next();
+        return 'punctuation';
+      }
+      if (ch === '^') {
+        stream.next();
+        return 'operator';
+      }
+      if (ch === '~') {
+        stream.next();
+        return 'meta';
+      }
+      if (ch === '&') {
+        stream.next();
+        return 'atom';
+      }
+
+      if (ch === '\\') {
+        stream.next();
+        if (stream.match(/^[FSTRE]\\/) || stream.match(/^X[0-9A-Fa-f]*\\/)) {
+          return 'escape';
+        }
+        return null;
+      }
+
+      stream.match(/^[^|^~&\\]+/);
       return null;
-    }
-
-    stream.match(/^[^|^~&\\]+/);
-    return null;
-  },
-});
+    },
+  }));
+}
 
 function buildHighlightStyle(isDark: boolean): HighlightStyle {
   return HighlightStyle.define([
@@ -139,7 +146,7 @@ function languageExtension(language: CodeEditorLanguage): Extension {
     case 'json':
       return json();
     case 'hl7v2':
-      return hl7v2Language;
+      return hl7v2Language();
     default:
       return [];
   }

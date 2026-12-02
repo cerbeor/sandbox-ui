@@ -9,6 +9,8 @@
  * needs provideSandboxTheme.
  */
 export * from './code-editor.component';
+export * from './data-table.component';
+export * from './data-table.model';
 export * from './error-detail.component';
 export * from './json-viewer-dialog.component';
 export * from './loading-spinner.component';
