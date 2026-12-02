@@ -16,3 +16,4 @@ export * from './json-viewer-dialog.component';
 export * from './loading-spinner.component';
 export * from './qr-code-card.component';
 export * from './record-tools.component';
+export * from './wizard-select-step.component';
