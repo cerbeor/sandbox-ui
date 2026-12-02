@@ -56,7 +56,9 @@ describe('JsonViewerDialogComponent', () => {
     const container = dialog()?.querySelector('.json-viewer-container') as HTMLElement;
     const style = getComputedStyle(container);
     expect(style.overflowY).toBe('auto');
-    expect(style.getPropertyValue('--ngx-json-key').trim()).not.toBe('');
+    // Only literal values: var(--p-*) resolves to '' unless an earlier spec loaded the theme.
+    expect(style.getPropertyValue('--ngx-json-font-family')).toContain('Cascadia Code');
+    expect(style.getPropertyValue('--ngx-json-null-bg').trim()).toBe('transparent');
   });
 
   it('shows the raw text with an error when it is not JSON', async () => {
