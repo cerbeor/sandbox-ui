@@ -85,11 +85,14 @@ and set `NPM_TOKEN`:
 npm install @cerbeor/sandbox-ui
 ```
 
-`@cerbeor/sandbox-ui/ui` wraps two third-party widgets, declared as optional peer dependencies. An
-app that imports from `/ui` also installs them:
+`@cerbeor/sandbox-ui/ui` wraps third-party widgets, declared as optional peer dependencies. An app
+that imports from `/ui` lists them in its own `package.json`. (GitHub Packages drops
+`peerDependenciesMeta`, so npm installs them in every app anyway; an app that never imports `/ui`
+leaves them out of its bundle.)
 
 ```bash
-npm install ngx-json-viewer angularx-qrcode
+npm install ngx-json-viewer angularx-qrcode @lezer/highlight \
+  @codemirror/state @codemirror/view @codemirror/commands @codemirror/language @codemirror/lang-json
 ```
 
 ## License
