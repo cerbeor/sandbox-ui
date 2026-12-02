@@ -16,10 +16,11 @@ One package. Code is added to secondary entry points as it moves out of the apps
 | `@cerbeor/sandbox-ui/core` | adapter tokens, interceptors, guards |
 | `@cerbeor/sandbox-ui/layout` | shell: topbar, sidebar, breadcrumb |
 | `@cerbeor/sandbox-ui/theme` | Aura preset, SCSS tokens, `ThemeService` |
-| `@cerbeor/sandbox-ui/ui` | JSON viewer, QR card, data table, record tools, ... |
-| `@cerbeor/sandbox-ui/forms` | config-driven form engine |
-| `@cerbeor/sandbox-ui/fhir` | FHIR and immunization models and components |
-| `@cerbeor/sandbox-ui/testing` | http, component and fixture test harnesses |
+| `@cerbeor/sandbox-ui/ui` | JSON viewer, QR card, code editor, error detail, loading spinner, data table, record tools, wizard select step |
+| `@cerbeor/sandbox-ui/fhir` | FHIR and immunization models and components (planned) |
+| `@cerbeor/sandbox-ui/testing` | http and component test harnesses, fake auth |
+
+EHR's config-driven form engine stays in EHR for now; a `/forms` entry point is out of scope.
 
 Rule for moving code in: copy it with its specs, publish a minor version, switch one app, delete its
 copy, then switch the other app.
