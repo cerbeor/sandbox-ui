@@ -17,7 +17,7 @@ One package. Code is added to secondary entry points as it moves out of the apps
 | `@cerbeor/sandbox-ui/layout` | shell: topbar, sidebar, breadcrumb |
 | `@cerbeor/sandbox-ui/theme` | Aura preset, SCSS tokens, `ThemeService` |
 | `@cerbeor/sandbox-ui/ui` | JSON viewer, QR card, code editor, error detail, loading spinner, data table, record tools, wizard select step |
-| `@cerbeor/sandbox-ui/fhir` | immunization codebase (code map reader, deprecated filter, CodeSystem options); FHIR helpers to come |
+| `@cerbeor/sandbox-ui/fhir` | immunization codebase (code map reader, deprecated filter, CodeSystem options), raw FHIR REST client and test page |
 | `@cerbeor/sandbox-ui/testing` | http and component test harnesses, fake auth, codebase fixtures |
 
 EHR's config-driven form engine stays in EHR for now; a `/forms` entry point is out of scope.

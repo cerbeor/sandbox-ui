@@ -10,3 +10,5 @@
 export * from './codebase';
 export * from './codebase.model';
 export * from './codeset-types';
+export * from './fhir-rest';
+export * from './fhir-rest-client.component';
