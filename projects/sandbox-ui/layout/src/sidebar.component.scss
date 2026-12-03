@@ -8,6 +8,7 @@
   height: 100%;
 
   .sidebar {
+    position: relative;
     display: flex;
     flex-direction: column;
     width: v.$sidebar-width;
@@ -18,6 +19,45 @@
 
     &--collapsed {
       width: v.$sidebar-width-collapsed;
+    }
+
+    // No easing while dragging, and no text selection on the way.
+    &--resizing {
+      transition: none;
+      user-select: none;
+    }
+  }
+
+  // Drag handle on the right edge; also a keyboard-operable separator.
+  .sidebar-resizer {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    bottom: 0;
+    z-index: 1;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 3px;
+      width: 2px;
+      background: transparent;
+      transition: background 0.12s;
+    }
+
+    &:hover::after,
+    &:focus-visible::after,
+    .sidebar--resizing &::after {
+      background: var(--p-primary-color);
+    }
+
+    &:focus-visible {
+      outline: none;
     }
   }
 
@@ -234,11 +274,19 @@
       background: transparent;
     }
 
+    // PanelMenu wraps each group in a classless <ul>: drop the browser's 40px
+    // list padding, then indent the items just enough to read as a group.
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
     .p-panelmenu-root-list {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      padding: 0 0 v.$spacing-xs;
+      padding: 0 0 v.$spacing-xs v.$sidebar-item-indent;
     }
 
     .nav-item--pending .p-panelmenu-item-label,

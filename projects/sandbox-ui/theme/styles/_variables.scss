@@ -24,6 +24,8 @@ $radius-lg: 12px;
 $topbar-height: 56px;
 $sidebar-width: 260px;
 $sidebar-width-collapsed: 64px;
+// Group items' shift to the right, under their group title.
+$sidebar-item-indent: 0.5rem;
 
 $breakpoint-sm: 576px;
 $breakpoint-md: 768px;

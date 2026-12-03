@@ -2,7 +2,7 @@ import {Component, signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
 import {NavSection} from './shell-context';
-import {CLOSED_GROUPS_KEY, SidebarComponent} from './sidebar.component';
+import {CLOSED_GROUPS_KEY, SIDEBAR_WIDTH, SIDEBAR_WIDTH_KEY, SidebarComponent} from './sidebar.component';
 
 const SECTIONS: NavSection[] = [
   {
@@ -47,8 +47,8 @@ function groupHeader(el: HTMLElement, title: string): HTMLElement {
 }
 
 describe('SidebarComponent', () => {
-  beforeEach(() => localStorage.removeItem(CLOSED_GROUPS_KEY));
-  afterEach(() => localStorage.removeItem(CLOSED_GROUPS_KEY));
+  beforeEach(() => [CLOSED_GROUPS_KEY, SIDEBAR_WIDTH_KEY].forEach((key) => localStorage.removeItem(key)));
+  afterEach(() => [CLOSED_GROUPS_KEY, SIDEBAR_WIDTH_KEY].forEach((key) => localStorage.removeItem(key)));
 
   it('shows the title, the pinned links, then the groups, with the bottom groups apart', async () => {
     const {el, texts} = await render();
@@ -103,6 +103,15 @@ describe('SidebarComponent', () => {
 
     const link = el.querySelector('.nav-item--pending .nav-links-link')!;
     expect(getComputedStyle(link, '::after').content).toBe('"soon"');
+  });
+
+  it("indents group items slightly, without the browser's list padding", async () => {
+    const {el} = await render();
+
+    // PanelMenu's classless wrapper list would otherwise get 40px.
+    const wrapper = el.querySelector('.nav-menu ul:not(.p-panelmenu-root-list)')!;
+    expect(getComputedStyle(wrapper).paddingLeft).toBe('0px');
+    expect(getComputedStyle(el.querySelector('.p-panelmenu-root-list')!).paddingLeft).toBe('8px');
   });
 
   it('opens every group by default', async () => {
@@ -164,5 +173,99 @@ describe('SidebarComponent', () => {
     // Between the three main sections.
     expect(main.querySelectorAll('.nav-separator').length).toBe(2);
     expect(el.querySelectorAll('.nav-link--pending').length).toBe(1);
+  });
+
+  describe('resizing', () => {
+    function parts(el: HTMLElement) {
+      return {nav: el.querySelector<HTMLElement>('.sidebar')!, handle: el.querySelector<HTMLElement>('.sidebar-resizer')!};
+    }
+
+    function pointer(target: HTMLElement, type: string, clientX: number) {
+      target.dispatchEvent(new PointerEvent(type, {bubbles: true, clientX, button: 0, pointerId: 1}));
+    }
+
+    it('starts at the default width, exposed on the handle', async () => {
+      const {el} = await render();
+      const {nav, handle} = parts(el);
+
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.initial}px`);
+      expect(handle.getAttribute('role')).toBe('separator');
+      expect(handle.getAttribute('aria-valuenow')).toBe(String(SIDEBAR_WIDTH.initial));
+    });
+
+    it('follows a drag, clamped, and remembers the width', async () => {
+      const {fixture, el} = await render();
+      const {nav, handle} = parts(el);
+
+      pointer(handle, 'pointerdown', 500);
+      pointer(handle, 'pointermove', 560);
+      fixture.detectChanges();
+      expect(nav.classList).toContain('sidebar--resizing');
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.initial + 60}px`);
+
+      pointer(handle, 'pointermove', 2000);
+      pointer(handle, 'pointerup', 2000);
+      fixture.detectChanges();
+      expect(nav.classList).not.toContain('sidebar--resizing');
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.max}px`);
+      expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe(String(SIDEBAR_WIDTH.max));
+
+      // Moves after the drag ended change nothing.
+      pointer(handle, 'pointermove', 0);
+      fixture.detectChanges();
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.max}px`);
+    });
+
+    it('resizes from the keyboard and resets on double-click', async () => {
+      const {fixture, el} = await render();
+      const {nav, handle} = parts(el);
+      const key = (k: string) => handle.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+
+      key('ArrowRight');
+      fixture.detectChanges();
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.initial + 16}px`);
+
+      key('ArrowLeft');
+      key('ArrowLeft');
+      fixture.detectChanges();
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.initial - 16}px`);
+
+      key('Home');
+      fixture.detectChanges();
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.min}px`);
+
+      key('End');
+      key('Tab');
+      fixture.detectChanges();
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.max}px`);
+
+      handle.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+      fixture.detectChanges();
+      expect(nav.style.width).toBe(`${SIDEBAR_WIDTH.initial}px`);
+    });
+
+    it('restores the remembered width, clamped, and ignores a bad value', async () => {
+      localStorage.setItem(SIDEBAR_WIDTH_KEY, '320');
+      expect(parts((await render()).el).nav.style.width).toBe('320px');
+
+      TestBed.resetTestingModule();
+      localStorage.setItem(SIDEBAR_WIDTH_KEY, '9999');
+      expect(parts((await render()).el).nav.style.width).toBe(`${SIDEBAR_WIDTH.max}px`);
+
+      TestBed.resetTestingModule();
+      localStorage.setItem(SIDEBAR_WIDTH_KEY, 'wide');
+      expect(parts((await render()).el).nav.style.width).toBe(`${SIDEBAR_WIDTH.initial}px`);
+    });
+
+    it('has no handle and no custom width when collapsed', async () => {
+      localStorage.setItem(SIDEBAR_WIDTH_KEY, '320');
+      const {fixture, el} = await render();
+
+      fixture.componentInstance.collapsed.set(true);
+      fixture.detectChanges();
+
+      expect(el.querySelector('.sidebar-resizer')).toBeNull();
+      expect(el.querySelector<HTMLElement>('.sidebar')!.style.width).toBe('');
+    });
   });
 });
