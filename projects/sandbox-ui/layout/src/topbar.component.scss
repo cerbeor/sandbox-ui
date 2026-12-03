@@ -20,6 +20,15 @@
   min-width: 0;
 }
 
+/*
+ * The right side (status badge, actions, user) keeps its width: when space
+ * runs out, the left side's content (breadcrumb or the app's context
+ * selectors) shrinks instead of the right side's items wrapping.
+ */
+.topbar-right {
+  flex-shrink: 0;
+}
+
 .username {
   display: inline-flex;
   align-items: center;

@@ -103,6 +103,25 @@ describe('TopbarComponent', () => {
     expect(fixture.componentInstance.toggles).toBe(1);
   });
 
+  it('shrinks the left side, not the right one, when space runs out', async () => {
+    const {fixture, el} = await render();
+    el.style.display = 'block';
+    el.style.width = '480px';
+    // A start slot far wider than the bar, like three context selects.
+    const start = el.querySelector<HTMLElement>('.start-slot')!;
+    start.style.display = 'inline-block';
+    start.style.width = '2000px';
+    start.style.flexShrink = '1';
+    start.style.minWidth = '0';
+    fixture.detectChanges();
+
+    const right = el.querySelector<HTMLElement>('.topbar-right')!;
+    expect(getComputedStyle(right).flexShrink).toBe('0');
+    // Nothing on the right is squeezed: it is as wide as its content.
+    expect(right.getBoundingClientRect().width).toBeGreaterThanOrEqual(right.scrollWidth - 1);
+    expect(el.querySelector<HTMLElement>('.topbar-left')!.getBoundingClientRect().width).toBeLessThan(480);
+  });
+
   it('projects the app pieces into the start and end slots', async () => {
     const {el} = await render();
 
