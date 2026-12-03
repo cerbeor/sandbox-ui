@@ -51,7 +51,7 @@ describe('ShellComponent', () => {
     const {el} = await render();
 
     expect(el.querySelector('.sidebar-title')?.textContent).toContain('Test Sandbox');
-    expect(el.querySelector('.nav-label')?.textContent).toContain('Home');
+    expect(el.querySelector('.p-panelmenu-item-label')?.textContent).toContain('Home');
     expect(el.querySelector('.crumb--current')?.textContent).toContain('Acme');
     expect(el.querySelector('router-outlet')).not.toBeNull();
   });

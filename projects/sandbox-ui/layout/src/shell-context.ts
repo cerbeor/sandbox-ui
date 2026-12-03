@@ -15,6 +15,18 @@ export interface NavItem {
 export interface NavSection {
   title: string;
   items: NavItem[];
+  /**
+   * Where the sidebar shows the section:
+   * - 'top': pinned under the header as plain links, without its title;
+   * - 'bottom': a collapsible group pinned to the bottom of the sidebar;
+   * - omitted: a collapsible group between the two.
+   */
+  placement?: 'top' | 'bottom';
+  /**
+   * Key under which the sidebar remembers whether the group is open, when the
+   * title is not stable (e.g. it names the current tenant). Defaults to the title.
+   */
+  id?: string;
 }
 
 /** One step of the topbar breadcrumb. */
