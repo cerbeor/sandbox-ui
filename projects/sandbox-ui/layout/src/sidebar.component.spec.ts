@@ -56,7 +56,7 @@ describe('SidebarComponent', () => {
     expect(texts('.sidebar-title')).toEqual(['Test Sandbox']);
     const main = el.querySelector('.sidebar-main')!;
     // Top links have no section title.
-    expect(texts('.nav-menu--top .p-panelmenu-header-label', main)).toEqual(['Home', 'All Tenants']);
+    expect(texts('.nav-links-label', main)).toEqual(['Home', 'All Tenants']);
     expect(texts('.nav-group .p-panelmenu-header-label', main)).toEqual(['Tenant: Alpha', 'Later']);
     expect(texts('.p-panelmenu-item-label', main)).toEqual(['Patients', 'Reports']);
 
@@ -68,7 +68,7 @@ describe('SidebarComponent', () => {
   it('links each item to its resolved route', async () => {
     const {el} = await render();
 
-    const hrefs = Array.from(el.querySelectorAll('a.p-panelmenu-header-link[href], a.p-panelmenu-item-link')).map((a) =>
+    const hrefs = Array.from(el.querySelectorAll('a.nav-links-link, a.p-panelmenu-item-link')).map((a) =>
       a.getAttribute('href'),
     );
     expect(hrefs).toEqual(['/home', '/t/3/tenants', '/t/3/patients', '/reports', '/steps']);
@@ -81,6 +81,27 @@ describe('SidebarComponent', () => {
     expect(pending.length).toBe(1);
     expect(pending[0].textContent).toContain('Reports');
     const link = pending[0].querySelector('.p-panelmenu-item-link')!;
+    expect(getComputedStyle(link, '::after').content).toBe('"soon"');
+  });
+
+  it('renders the top links as plain links, not as panels to open', async () => {
+    const {el} = await render();
+
+    const home = el.querySelector<HTMLAnchorElement>('.nav-links a.nav-links-link')!;
+    expect(home.textContent).toContain('Home');
+    expect(home.closest('p-panelmenu')).toBeNull();
+    expect(home.hasAttribute('aria-expanded')).toBeFalse();
+    expect(el.querySelectorAll('.p-panelmenu-header:not(.nav-group)').length).toBe(0);
+  });
+
+  it('marks pending top links too', async () => {
+    const {fixture, el} = await render();
+    fixture.componentInstance.sections.set([
+      {title: 'Overview', placement: 'top', items: [{label: 'Soon', icon: 'pi pi-clock', link: '/soon', pending: true}]},
+    ]);
+    fixture.detectChanges();
+
+    const link = el.querySelector('.nav-item--pending .nav-links-link')!;
     expect(getComputedStyle(link, '::after').content).toBe('"soon"');
   });
 

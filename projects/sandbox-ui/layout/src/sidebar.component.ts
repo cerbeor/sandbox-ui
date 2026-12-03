@@ -23,8 +23,8 @@ function sectionId(section: NavSection): string {
 }
 
 /**
- * Navigation sidebar, on PrimeNG's PanelMenu. Sections placed 'top' are
- * pinned links under the header, the others are collapsible groups, and
+ * Navigation sidebar. Sections placed 'top' are plain links under the
+ * header; the others are collapsible groups on PrimeNG's PanelMenu, and
  * 'bottom' groups are pinned to the bottom. Which groups are closed is
  * remembered across reloads. Collapsed, the sidebar is a rail of icons with
  * the labels as tooltips.
@@ -76,8 +76,25 @@ function sectionId(section: NavSection): string {
       } @else {
         <div class="sidebar-body">
           <div class="sidebar-main">
-            @if (topMenu().length) {
-              <p-panelmenu class="nav-menu nav-menu--top" [model]="topMenu()" [multiple]="true" />
+            <!-- Plain links: PanelMenu would make them accordion headers that open nothing. -->
+            @if (topItems().length) {
+              <ul class="nav-links">
+                @for (item of topItems(); track item.label) {
+                  <li [class.nav-item--pending]="item.pending">
+                    <a
+                      class="nav-links-link"
+                      [routerLink]="item.link"
+                      routerLinkActive="active"
+                      ariaCurrentWhenActive="page"
+                      [pTooltip]="item.tooltip ?? ''"
+                      tooltipPosition="right"
+                    >
+                      <i class="nav-links-icon" [class]="item.icon"></i>
+                      <span class="nav-links-label">{{ item.label }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
             }
             @if (groupMenu().length) {
               <p-panelmenu class="nav-menu" [model]="groupMenu()" [multiple]="true" />
@@ -125,7 +142,7 @@ export class SidebarComponent {
   /** Top and middle sections, as the collapsed rail lists them. */
   protected readonly mainSections = computed(() => [...this.topSections(), ...this.groupSections()]);
 
-  protected readonly topMenu = computed<MenuItem[]>(() => this.topSections().flatMap((s) => s.items.map(toMenuItem)));
+  protected readonly topItems = computed<NavItem[]>(() => this.topSections().flatMap((s) => s.items));
   protected readonly groupMenu = computed<MenuItem[]>(() => this.groupSections().map((s) => this.toGroup(s)));
   protected readonly bottomMenu = computed<MenuItem[]>(() => this.bottomSections().map((s) => this.toGroup(s)));
 

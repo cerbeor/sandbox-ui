@@ -65,6 +65,73 @@
     border-top: 1px solid var(--app-border);
   }
 
+  // ---- Top links: plain router links, styled like the group items ---------
+
+  .nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    + .nav-menu {
+      margin-top: v.$spacing-sm;
+      padding-top: v.$spacing-sm;
+      border-top: 1px solid var(--app-border);
+    }
+  }
+
+  .nav-links-link {
+    display: flex;
+    align-items: center;
+    gap: v.$spacing-sm;
+    padding: 0.45rem 0.75rem;
+    border-radius: v.$radius-sm;
+    color: var(--app-text);
+    text-decoration: none;
+    transition: background 0.12s;
+
+    &:hover {
+      background: var(--app-surface-alt);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
+    }
+
+    &.active {
+      background: var(--app-surface-alt);
+      color: var(--p-primary-color);
+      font-weight: 550;
+      box-shadow: inset 2px 0 0 var(--p-primary-color);
+
+      .nav-links-icon {
+        color: var(--p-primary-color);
+      }
+    }
+  }
+
+  .nav-links-icon {
+    width: 1.1rem;
+    flex: 0 0 auto;
+    font-size: 0.95rem;
+    text-align: center;
+    color: var(--app-text-muted);
+  }
+
+  .nav-links-label {
+    @include mixins.truncate;
+
+    flex: 1;
+    font-size: 0.85rem;
+  }
+
+  .nav-item--pending .nav-links-label {
+    color: var(--app-text-muted);
+  }
+
   // ---- PanelMenu, flattened into a side nav -------------------------------
 
   .nav-menu {
@@ -180,8 +247,7 @@
     }
 
     // Not implemented yet: a "soon" tag after the label.
-    .nav-item--pending .p-panelmenu-item-link::after,
-    .nav-item--pending .p-panelmenu-header-link::after {
+    .nav-item--pending .p-panelmenu-item-link::after {
       content: 'soon';
       font-size: 0.6rem;
       text-transform: uppercase;
@@ -192,6 +258,18 @@
       border: 1px solid var(--app-border);
       color: var(--app-text-muted);
     }
+  }
+
+  .nav-item--pending .nav-links-link::after {
+    content: 'soon';
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: v.$radius-sm;
+    background: var(--app-surface-alt);
+    border: 1px solid var(--app-border);
+    color: var(--app-text-muted);
   }
 
   // ---- Collapsed: a rail of icons ------------------------------------------
