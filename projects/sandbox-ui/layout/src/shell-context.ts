@@ -27,6 +27,12 @@ export interface NavSection {
    * title is not stable (e.g. it names the current tenant). Defaults to the title.
    */
   id?: string;
+  /**
+   * Groups shown inside this one, after its items (a facility's group inside
+   * its tenant's, say), each collapsible and remembered like the others. Their
+   * own placement is ignored. The collapsed rail lists them after their parent.
+   */
+  sections?: NavSection[];
 }
 
 /** One step of the topbar breadcrumb. */

@@ -268,6 +268,37 @@
       }
     }
 
+    // A group inside a group: its header is an item, read as a smaller section
+    // title, chevron on the right, and its items are indented one more step.
+    .p-panelmenu-item.nav-group--nested > .p-panelmenu-item-content {
+      .p-panelmenu-item-link {
+        padding-top: 0.45rem;
+        padding-bottom: 0.3rem;
+      }
+
+      .p-panelmenu-item-label {
+        font-size: 0.64rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--app-text-muted);
+      }
+
+      .p-panelmenu-submenu-icon {
+        order: 1;
+        width: 0.65rem;
+        height: 0.65rem;
+        color: var(--app-text-muted);
+      }
+    }
+
+    .p-panelmenu-submenu:not(.p-panelmenu-root-list) {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: v.$sidebar-item-indent;
+    }
+
     .p-panelmenu-content {
       padding: 0;
       border: 0;

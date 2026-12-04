@@ -41,11 +41,17 @@ function sectionId(section: NavSection): string {
   return section.id ?? section.title;
 }
 
+/** Each section followed by the groups inside it, depth first. */
+function flatten(sections: NavSection[]): NavSection[] {
+  return sections.flatMap((section) => [section, ...flatten(section.sections ?? [])]);
+}
+
 /**
  * Navigation sidebar. Sections placed 'top' are plain links under the
  * header; the others are collapsible groups on PrimeNG's PanelMenu, and
- * 'bottom' groups are pinned to the bottom. Which groups are closed is
- * remembered across reloads. Collapsed, the sidebar is a rail of icons with
+ * 'bottom' groups are pinned to the bottom. A group can hold groups of its
+ * own (`NavSection.sections`). Which groups are closed is remembered across
+ * reloads. Collapsed, the sidebar is a rail of icons with
  * the labels as tooltips.
  *
  * Expanded, its right edge is a handle: drag it (or focus it and use the
@@ -89,9 +95,9 @@ function sectionId(section: NavSection): string {
               }
             }
           </ul>
-          @if (bottomSections().length) {
+          @if (railBottomSections().length) {
             <ul class="sidebar-rail sidebar-bottom">
-              @for (section of bottomSections(); track section.title; let first = $first) {
+              @for (section of railBottomSections(); track section.title; let first = $first) {
                 @if (!first) {
                   <li class="nav-separator" aria-hidden="true"></li>
                 }
@@ -192,10 +198,11 @@ export class SidebarComponent {
   protected readonly topSections = computed(() => this.sections().filter((s) => s.placement === 'top'));
   protected readonly groupSections = computed(() => this.sections().filter((s) => !s.placement));
   protected readonly bottomSections = computed(() => this.sections().filter((s) => s.placement === 'bottom'));
-  /** Top and middle sections, as the collapsed rail lists them. */
-  protected readonly mainSections = computed(() => [...this.topSections(), ...this.groupSections()]);
+  /** Top and middle sections, nested groups after their parent, as the collapsed rail lists them. */
+  protected readonly mainSections = computed(() => flatten([...this.topSections(), ...this.groupSections()]));
+  protected readonly railBottomSections = computed(() => flatten(this.bottomSections()));
 
-  protected readonly topItems = computed<NavItem[]>(() => this.topSections().flatMap((s) => s.items));
+  protected readonly topItems = computed<NavItem[]>(() => flatten(this.topSections()).flatMap((s) => s.items));
   protected readonly groupMenu = computed<MenuItem[]>(() => this.groupSections().map((s) => this.toGroup(s)));
   protected readonly bottomMenu = computed<MenuItem[]>(() => this.bottomSections().map((s) => this.toGroup(s)));
 
@@ -246,14 +253,14 @@ export class SidebarComponent {
     this.setWidth(next);
   }
 
-  private toGroup(section: NavSection): MenuItem {
+  private toGroup(section: NavSection, nested = false): MenuItem {
     const id = sectionId(section);
     return {
       label: section.title,
-      styleClass: 'nav-group',
+      styleClass: nested ? 'nav-group nav-group--nested' : 'nav-group',
       expanded: !this.closedGroups.has(id),
-      items: section.items.map(toMenuItem),
-      // Runs before PanelMenu flips `expanded`.
+      items: [...section.items.map(toMenuItem), ...(section.sections ?? []).map((s) => this.toGroup(s, true))],
+      // Runs before PanelMenu flips `expanded`, for nested groups too.
       command: ({item}) => this.remember(id, !item?.expanded),
     };
   }

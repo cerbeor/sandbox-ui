@@ -46,6 +46,31 @@ function groupHeader(el: HTMLElement, title: string): HTMLElement {
   return header;
 }
 
+/** Tenant › Facility › Quality, as the EHR nests them. */
+const NESTED: NavSection[] = [
+  {
+    title: 'Tenant',
+    items: [{label: 'Facilities', icon: 'pi pi-sitemap', link: '/t/3/facilities'}],
+    sections: [
+      {
+        title: 'Facility',
+        placement: 'bottom',
+        items: [{label: 'Dashboard', icon: 'pi pi-th-large', link: '/t/3/f/5/dashboard'}],
+        sections: [{title: 'Quality', items: [{label: 'Issues', icon: 'pi pi-flag', link: '/t/3/f/5/feedback'}]}],
+      },
+    ],
+  },
+  {title: 'Tutorials', placement: 'bottom', items: [{label: 'First steps', icon: 'pi pi-flag', link: '/steps'}]},
+];
+
+function nestedHeader(el: HTMLElement, title: string): HTMLElement {
+  const header = Array.from(el.querySelectorAll<HTMLElement>('.p-panelmenu-item.nav-group--nested')).find(
+    (h) => h.querySelector(':scope > .p-panelmenu-item-content')?.textContent?.trim() === title,
+  );
+  if (!header) throw new Error(`no nested "${title}" group`);
+  return header;
+}
+
 describe('SidebarComponent', () => {
   beforeEach(() => [CLOSED_GROUPS_KEY, SIDEBAR_WIDTH_KEY].forEach((key) => localStorage.removeItem(key)));
   afterEach(() => [CLOSED_GROUPS_KEY, SIDEBAR_WIDTH_KEY].forEach((key) => localStorage.removeItem(key)));
@@ -173,6 +198,71 @@ describe('SidebarComponent', () => {
     // Between the three main sections.
     expect(main.querySelectorAll('.nav-separator').length).toBe(2);
     expect(el.querySelectorAll('.nav-link--pending').length).toBe(1);
+  });
+
+  describe('nested groups', () => {
+    async function renderNested() {
+      const rendered = await render();
+      rendered.fixture.componentInstance.sections.set(NESTED);
+      rendered.fixture.detectChanges();
+      await rendered.fixture.whenStable();
+      rendered.fixture.detectChanges();
+      return rendered;
+    }
+
+    it('shows a group inside its parent, after the parent\'s items, open by default', async () => {
+      const {el, texts} = await renderNested();
+
+      const main = el.querySelector('.sidebar-main')!;
+      // One top-level group; the nested one is not pulled to the bottom by its own placement.
+      expect(texts('.p-panelmenu-header.nav-group .p-panelmenu-header-label', main)).toEqual(['Tenant']);
+      const facility = nestedHeader(el, 'Facility');
+      expect(main.contains(facility)).toBeTrue();
+      expect(facility.getAttribute('aria-expanded')).toBe('true');
+      expect(nestedHeader(el, 'Quality').getAttribute('aria-expanded')).toBe('true');
+      // Its parent's items come first, then the group with its items, then the group inside it.
+      expect(texts('.p-panelmenu-item-label', main)).toEqual(['Facilities', 'Facility', 'Dashboard', 'Quality', 'Issues']);
+      const hrefs = Array.from(main.querySelectorAll('a.p-panelmenu-item-link[href]')).map((a) => a.getAttribute('href'));
+      expect(hrefs).toEqual(['/t/3/facilities', '/t/3/f/5/dashboard', '/t/3/f/5/feedback']);
+    });
+
+    it('indents a nested group one step more and titles it like a section', async () => {
+      const {el} = await renderNested();
+
+      const facility = nestedHeader(el, 'Facility');
+      const list = facility.querySelector('.p-panelmenu-submenu') as HTMLElement;
+      expect(getComputedStyle(list).paddingLeft).toBe('8px');
+      const label = facility.querySelector(':scope > .p-panelmenu-item-content .p-panelmenu-item-label')!;
+      expect(getComputedStyle(label).textTransform).toBe('uppercase');
+    });
+
+    it('remembers a nested group closed, and leaves its parent open', async () => {
+      const first = await renderNested();
+
+      (nestedHeader(first.el, 'Facility').querySelector('.p-panelmenu-item-content') as HTMLElement).click();
+      first.fixture.detectChanges();
+      expect(JSON.parse(localStorage.getItem(CLOSED_GROUPS_KEY)!)).toEqual(['Facility']);
+      expect(nestedHeader(first.el, 'Facility').getAttribute('aria-expanded')).toBe('false');
+      expect(groupHeader(first.el, 'Tenant').getAttribute('aria-expanded')).toBe('true');
+
+      TestBed.resetTestingModule();
+      const second = await renderNested();
+      expect(nestedHeader(second.el, 'Facility').getAttribute('aria-expanded')).toBe('false');
+      expect(nestedHeader(second.el, 'Quality').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('lists nested groups after their parent on the collapsed rail', async () => {
+      const {fixture, el} = await renderNested();
+
+      fixture.componentInstance.collapsed.set(true);
+      fixture.detectChanges();
+
+      const labels = (root: Element) => Array.from(root.querySelectorAll('a.nav-link')).map((a) => a.getAttribute('aria-label'));
+      const [main, bottom] = Array.from(el.querySelectorAll('.sidebar-rail'));
+      expect(labels(main)).toEqual(['Facilities', 'Dashboard', 'Issues']);
+      expect(main.querySelectorAll('.nav-separator').length).toBe(2);
+      expect(labels(bottom)).toEqual(['First steps']);
+    });
   });
 
   describe('resizing', () => {
