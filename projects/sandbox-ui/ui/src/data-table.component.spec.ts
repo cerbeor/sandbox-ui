@@ -219,6 +219,25 @@ describe('DataTableComponent paging and search', () => {
     expect(h.query('.p-paginator')).toBeNull();
   });
 
+  it('says no row matches when the search hides them all, rather than the empty message', async () => {
+    const h = await renderComponent(PagedHost);
+    const input = h.query<HTMLInputElement>('input[type="search"]')!;
+
+    input.value = 'no such row';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await h.fixture.whenStable();
+    h.detectChanges();
+    expect(h.text('td.empty')).toBe('No match for this search.');
+
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await h.fixture.whenStable();
+    h.detectChanges();
+    expect(h.query('td.empty')).toBeNull();
+  });
+
   it('filters rows on the searchable fields', async () => {
     const h = await renderComponent(PagedHost);
     const input = h.query<HTMLInputElement>('input[type="search"]')!;

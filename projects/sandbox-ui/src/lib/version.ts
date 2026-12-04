@@ -1,2 +1,2 @@
 /** Version of @cerbeor/sandbox-ui, kept in step with its package.json. */
-export const SANDBOX_UI_VERSION = '0.15.1';
+export const SANDBOX_UI_VERSION = '0.15.2';

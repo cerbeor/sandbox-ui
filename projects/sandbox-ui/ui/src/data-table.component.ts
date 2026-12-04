@@ -166,7 +166,7 @@ import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
       <ng-template #emptymessage>
         <tr>
           <td [attr.colspan]="columns().length + (expandable() ? 1 : 0)" class="empty">
-            {{ loading() ? loadingMessage() : emptyMessage() }}
+            {{ loading() ? loadingMessage() : searching() ? noMatchMessage() : emptyMessage() }}
           </td>
         </tr>
       </ng-template>
@@ -207,9 +207,13 @@ export class DataTableComponent<T extends DataRow = DataRow> {
   readonly expansionTemplate = contentChild<TemplateRef<unknown>>('expansion');
 
   readonly emptyMessage = input('Nothing to show yet.');
+  /** Shown instead of emptyMessage when the search box hides every row. */
+  readonly noMatchMessage = input('No match for this search.');
   readonly loadingMessage = input('Loading…');
 
   search = '';
+  /** Whether the search box holds text, so an empty table means no match rather than no rows. */
+  protected readonly searching = signal(false);
 
   private readonly toolbarHost = inject(DataTableToolbarHost, {optional: true});
   private readonly destroyRef = inject(DestroyRef);
@@ -220,6 +224,7 @@ export class DataTableComponent<T extends DataRow = DataRow> {
 
   /** Filters on the search fields; the box may sit outside the table, in a host. */
   protected filter(text: string): void {
+    this.searching.set(!!text?.trim());
     this.primeTable().filterGlobal(text, 'contains');
   }
 
