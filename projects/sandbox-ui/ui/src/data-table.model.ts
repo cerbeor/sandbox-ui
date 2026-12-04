@@ -27,7 +27,8 @@ export interface DataRow {
  * the data tables inside it, typically in its header: the projected toolbar
  * content and the search box. A table finding one inserts its toolbar into
  * `toolbarContainer()` after its first render, removes it when destroyed, and
- * drops its own caption.
+ * drops its own caption. There the toolbar grows into the room it is given
+ * and its search box with it, up to `--sui-table-search-max-width` (32rem).
  */
 export abstract class DataTableToolbarHost {
   /** Where the toolbars go, e.g. `<ng-container #toolbars />` in the header, read as a ViewContainerRef. */

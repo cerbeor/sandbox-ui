@@ -7,14 +7,19 @@
   gap: v.$spacing-sm;
 }
 
-// In a host's header: one row, the search box giving way first.
+// In a host's header: one row at the right that takes the room left, the
+// search box growing into it (up to --sui-table-search-max-width) and giving
+// way first when the room runs out.
 .table-toolbar--hosted {
+  flex: 1 1 auto;
+  justify-content: flex-end;
   flex-wrap: nowrap;
   min-width: 0;
 
   p-iconfield {
-    flex: 0 1 12rem;
-    min-width: 7rem;
+    flex: 1 1 auto;
+    min-width: 8rem;
+    max-width: var(--sui-table-search-max-width, 32rem);
   }
 
   input {
