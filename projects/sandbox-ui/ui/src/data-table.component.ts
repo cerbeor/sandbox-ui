@@ -1,12 +1,16 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   contentChild,
+  DestroyRef,
+  inject,
   input,
   output,
   signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {FormsModule} from '@angular/forms';
@@ -14,9 +18,9 @@ import {ButtonModule} from 'primeng/button';
 import {IconFieldModule} from 'primeng/iconfield';
 import {InputIconModule} from 'primeng/inputicon';
 import {InputTextModule} from 'primeng/inputtext';
-import {TableModule} from 'primeng/table';
+import {Table, TableModule} from 'primeng/table';
 import {TooltipModule} from 'primeng/tooltip';
-import {DataColumn, DataRow} from './data-table.model';
+import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
 
 /**
  * The scaffolding every list shares: toolbar, search, sorting, paginator,
@@ -29,6 +33,10 @@ import {DataColumn, DataRow} from './data-table.model';
  *
  * Rows expand from their toggle (or a click on the row), and the row whose id
  * is `activeId` is always expanded, so a page can tie expansion to selection.
+ *
+ * Inside a container that provides DataTableToolbarHost (a card, say), the
+ * toolbar and search box are shown by that host, e.g. in the card's header,
+ * rather than above the rows.
  */
 @Component({
   selector: 'sui-data-table',
@@ -44,6 +52,30 @@ import {DataColumn, DataRow} from './data-table.model';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- The toolbar: above the rows, or wherever a DataTableToolbarHost shows it. -->
+    <ng-template #toolbar>
+      <div class="table-toolbar" [class.table-toolbar--hosted]="hosted">
+        <ng-content select="[toolbar]" />
+        @if (!hosted) {
+          <span class="toolbar-spacer"></span>
+        }
+        @if (searchFields().length) {
+          <p-iconfield iconPosition="left">
+            <p-inputicon styleClass="pi pi-search" />
+            <input
+              pInputText
+              type="search"
+              [pSize]="hosted ? 'small' : undefined"
+              [placeholder]="searchPlaceholder()"
+              [attr.aria-label]="searchPlaceholder()"
+              [(ngModel)]="search"
+              (ngModelChange)="filter($event)"
+            />
+          </p-iconfield>
+        }
+      </div>
+    </ng-template>
+
     <p-table
       #table
       [value]="rows()"
@@ -60,24 +92,11 @@ import {DataColumn, DataRow} from './data-table.model';
       [globalFilterFields]="searchFields()"
       [styleClass]="tableStyleClass()"
     >
-      <ng-template #caption>
-        <div class="table-toolbar">
-          <ng-content select="[toolbar]" />
-          <span class="toolbar-spacer"></span>
-          @if (searchFields().length) {
-            <p-iconfield iconPosition="left">
-              <p-inputicon styleClass="pi pi-search" />
-              <input
-                pInputText
-                type="search"
-                [placeholder]="searchPlaceholder()"
-                [(ngModel)]="search"
-                (ngModelChange)="table.filterGlobal($event, 'contains')"
-              />
-            </p-iconfield>
-          }
-        </div>
-      </ng-template>
+      @if (!hosted) {
+        <ng-template #caption>
+          <ng-container [ngTemplateOutlet]="toolbar" />
+        </ng-template>
+      }
 
       <ng-template #header>
         <tr>
@@ -191,6 +210,38 @@ export class DataTableComponent<T extends DataRow = DataRow> {
   readonly loadingMessage = input('Loading…');
 
   search = '';
+
+  private readonly toolbarHost = inject(DataTableToolbarHost, {optional: true});
+  private readonly destroyRef = inject(DestroyRef);
+  /** A host shows the toolbar; the table then has no caption. */
+  protected readonly hosted = this.toolbarHost !== null;
+  private readonly toolbarTemplate = viewChild.required<TemplateRef<unknown>>('toolbar');
+  private readonly primeTable = viewChild.required<Table>('table');
+
+  /** Filters on the search fields; the box may sit outside the table, in a host. */
+  protected filter(text: string): void {
+    this.primeTable().filterGlobal(text, 'contains');
+  }
+
+  constructor() {
+    const host = this.toolbarHost;
+    if (!host) return;
+    afterNextRender(() => {
+      const view = this.toolbarTemplate().createEmbeddedView({});
+      // PrimeNG's p-button sets autofocus="true" on every button, and the
+      // projected buttons already carry it. A browser focuses an element that
+      // arrives on the page with autofocus, so inserted as is, the first header
+      // button had focus on every page load. Dropped while the view is detached.
+      for (const node of view.rootNodes) {
+        if (node instanceof Element) {
+          node.querySelectorAll('[autofocus]').forEach((element) => element.removeAttribute('autofocus'));
+        }
+      }
+      host.toolbarContainer().insert(view);
+      view.detectChanges();
+      // The host may have gone first, taking the view with it.
+      this.destroyRef.onDestroy(() => view.destroyed || view.destroy());
+    });  }
 
   expandable(): boolean {
     return this.expansionTemplate() !== undefined;

@@ -1,7 +1,7 @@
-import {Component, signal} from '@angular/core';
+import {Component, signal, viewChild, ViewContainerRef} from '@angular/core';
 import {renderComponent} from '@cerbeor/sandbox-ui/testing';
 import {DataTableComponent} from './data-table.component';
-import {DataColumn, DataRow} from './data-table.model';
+import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
 
 interface Row extends DataRow {
   name: string;
@@ -233,5 +233,90 @@ describe('DataTableComponent paging and search', () => {
     const rows = h.queryAll<HTMLElement>('tbody tr').map((r) => r.textContent);
     expect(rows.length).toBe(1);
     expect(rows[0]).toContain('C11');
+  });
+});
+
+/** A card that shows its tables' toolbars in its header, as an app's dashboard panel does. */
+@Component({
+  selector: 'test-card',
+  providers: [{provide: DataTableToolbarHost, useExisting: CardHost}],
+  template: `
+    <header class="card-header"><ng-container #toolbars /></header>
+    <div class="card-body"><ng-content /></div>
+  `,
+})
+class CardHost extends DataTableToolbarHost {
+  private readonly toolbars = viewChild.required('toolbars', {read: ViewContainerRef});
+  toolbarContainer(): ViewContainerRef {
+    return this.toolbars();
+  }
+}
+
+@Component({
+  imports: [CardHost, DataTableComponent],
+  template: `
+    <test-card>
+      @if (shown()) {
+        <sui-data-table [rows]="rows" [columns]="columns" [searchFields]="['name']" searchPlaceholder="Search things">
+          <button toolbar class="add" autofocus>Add</button>
+        </sui-data-table>
+      }
+    </test-card>
+  `,
+})
+class CardTableHost {
+  readonly columns = COLUMNS;
+  readonly rows = ROWS;
+  readonly shown = signal(true);
+}
+
+describe('DataTableComponent in a toolbar host', () => {
+  it("shows its toolbar and search box in the host's header, and no caption above the rows", async () => {
+    const h = await renderComponent(CardTableHost);
+    h.detectChanges();
+
+    expect(h.query('.card-header .table-toolbar.table-toolbar--hosted .add')).not.toBeNull();
+    expect(h.query('.card-header input[type="search"]')?.getAttribute('aria-label')).toBe('Search things');
+    expect(h.query('.card-body .table-toolbar')).toBeNull();
+    expect(h.query('.card-body .p-datatable-header')).toBeNull();
+  });
+
+  it('still filters its rows from the search box in the header', async () => {
+    const h = await renderComponent(CardTableHost);
+    h.detectChanges();
+    const input = h.query<HTMLInputElement>('.card-header input[type="search"]')!;
+
+    input.value = 'Zulu';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await h.fixture.whenStable();
+    h.detectChanges();
+
+    expect(h.queryAll('.card-body tbody tr').length).toBe(1);
+  });
+
+  it("does not carry autofocus into the header (PrimeNG's buttons all have it), so nothing grabs focus on load", async () => {
+    const h = await renderComponent(CardTableHost);
+    h.detectChanges();
+
+    expect(h.query('.card-header .add')?.hasAttribute('autofocus')).toBeFalse();
+  });
+
+  it('takes its toolbar back from the host when it goes away', async () => {
+    const h = await renderComponent(CardTableHost);
+    h.detectChanges();
+    h.component.shown.set(false);
+    h.detectChanges();
+
+    expect(h.query('.card-header .table-toolbar')).toBeNull();
+  });
+});
+
+describe('DataTableComponent without a toolbar host', () => {
+  it('keeps its toolbar above the rows', async () => {
+    const h = await renderComponent(PagedHost);
+
+    expect(h.query('.p-datatable-header .table-toolbar .add')).not.toBeNull();
+    expect(h.query('.table-toolbar--hosted')).toBeNull();
   });
 });

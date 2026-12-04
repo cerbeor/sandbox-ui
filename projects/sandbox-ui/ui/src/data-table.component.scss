@@ -7,6 +7,21 @@
   gap: v.$spacing-sm;
 }
 
+// In a host's header: one row, the search box giving way first.
+.table-toolbar--hosted {
+  flex-wrap: nowrap;
+  min-width: 0;
+
+  p-iconfield {
+    flex: 0 1 12rem;
+    min-width: 7rem;
+  }
+
+  input {
+    width: 100%;
+  }
+}
+
 .toolbar-spacer {
   flex: 1;
 }

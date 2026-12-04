@@ -1,3 +1,5 @@
+import {ViewContainerRef} from '@angular/core';
+
 /** A column of a data table. `field` is a key on the flattened view row. */
 export interface DataColumn {
   field: string;
@@ -18,4 +20,16 @@ export interface DataRow {
   id: number;
 
   [key: string]: unknown;
+}
+
+/**
+ * Provided by a container (a dashboard card, say) that shows the toolbar of
+ * the data tables inside it, typically in its header: the projected toolbar
+ * content and the search box. A table finding one inserts its toolbar into
+ * `toolbarContainer()` after its first render, removes it when destroyed, and
+ * drops its own caption.
+ */
+export abstract class DataTableToolbarHost {
+  /** Where the toolbars go, e.g. `<ng-container #toolbars />` in the header, read as a ViewContainerRef. */
+  abstract toolbarContainer(): ViewContainerRef;
 }
