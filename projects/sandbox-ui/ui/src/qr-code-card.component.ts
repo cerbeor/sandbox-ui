@@ -12,6 +12,14 @@ import {Tag} from 'primeng/tag';
  * `flag` takes the SHLink flags: `P` (passcode protected), `U` (direct file)
  * and `L` (long term) each add a tag. When both `exp` (seconds of validity)
  * and `createdAt` are set, the card shows when the link expires.
+ *
+ * Elements marked `suiCardActions` are shown next to the manifest button:
+ *
+ * ```html
+ * <sui-qr-code-card [codeUri]="uri" [manifestUrl]="manifest">
+ *   <a suiCardActions pButton [href]="keysUrl">Public keys</a>
+ * </sui-qr-code-card>
+ * ```
  */
 @Component({
   selector: 'sui-qr-code-card',
@@ -60,6 +68,8 @@ import {Tag} from 'primeng/tag';
       <ng-template #footer>
         <span class="card-description">
           {{ description() }}
+        </span>
+        <div class="card-actions">
           @if (manifestUrl()) {
             <a [href]="manifestUrl()" target="_blank">
               <p-button
@@ -70,7 +80,8 @@ import {Tag} from 'primeng/tag';
               />
             </a>
           }
-        </span>
+          <ng-content select="[suiCardActions]" />
+        </div>
       </ng-template>
     </p-card>
   `,
@@ -118,6 +129,15 @@ import {Tag} from 'primeng/tag';
       border-radius: 4px;
       max-height: 60px;
       overflow-y: auto;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card-actions:empty {
+      display: none;
     }
     .card-description {
       font-size: 0.8rem;

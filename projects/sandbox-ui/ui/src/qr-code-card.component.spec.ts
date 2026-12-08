@@ -113,4 +113,28 @@ describe('QrCodeCardComponent', () => {
 
     expect(write).toHaveBeenCalledWith(URI);
   });
+
+  it('shows the actions it is given next to the manifest button', async () => {
+    @Component({
+      imports: [QrCodeCardComponent],
+      template: `
+        <sui-qr-code-card [codeUri]="uri" manifestUrl="https://example.org/manifest">
+          <a suiCardActions href="https://example.org/jwks.json">Public keys</a>
+          <span class="not-an-action">ignored</span>
+        </sui-qr-code-card>
+      `,
+    })
+    class WithActionsComponent {
+      readonly uri = URI;
+    }
+    const fixture = TestBed.createComponent(WithActionsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const actions = Array.from(el.querySelectorAll('.card-actions > a')).map((a) => a.textContent?.trim());
+    expect(actions).toEqual(['Manifest', 'Public keys']);
+    expect(el.querySelector('.card-actions a[suiCardActions]')?.getAttribute('href')).toBe('https://example.org/jwks.json');
+    expect(el.querySelector('.not-an-action')).toBeNull();
+  });
 });
