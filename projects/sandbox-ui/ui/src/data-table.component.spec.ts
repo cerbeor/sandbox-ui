@@ -185,6 +185,75 @@ describe('DataTableComponent with templates', () => {
 @Component({
   imports: [DataTableComponent],
   template: `
+    <sui-data-table [rows]="rows()" [columns]="columns" [activeId]="activeId()" (rowSelect)="selected.set($event)">
+      <ng-template #actions let-row>
+        <button class="view" (click)="viewed.set(row)">View {{ row.name }}</button>
+      </ng-template>
+      <ng-template #expansion let-row>
+        <span class="expanded">tools for {{ row.name }}</span>
+      </ng-template>
+    </sui-data-table>
+  `,
+})
+class ActionsHost {
+  readonly columns = COLUMNS;
+  readonly rows = signal<Row[]>(ROWS);
+  readonly activeId = signal(-1);
+  readonly selected = signal<Row | undefined>(undefined);
+  readonly viewed = signal<Row | undefined>(undefined);
+}
+
+describe('DataTableComponent with row actions', () => {
+  it('renders the actions of each row in a last column, without header text or sorting', async () => {
+    const h = await renderComponent(ActionsHost);
+
+    const headers = h.queryAll<HTMLElement>('thead th');
+    // toggle column, the declared columns, then the actions column
+    expect(headers.length).toBe(COLUMNS.length + 2);
+    const last = headers[headers.length - 1];
+    expect(last.querySelector('p-sorticon')).toBeNull();
+    expect(last.textContent?.trim()).toBe('Actions');
+    expect(h.queryAll<HTMLElement>('tbody tr td:last-child .view').map((b) => b.textContent?.trim()))
+      .toEqual(['View Zulu', 'View Alpha']);
+  });
+
+  it('runs an action without selecting or expanding its row', async () => {
+    const h = await renderComponent(ActionsHost);
+
+    h.queryAll<HTMLButtonElement>('.view')[1].click();
+    h.detectChanges();
+
+    expect(h.component.viewed()?.name).toBe('Alpha');
+    expect(h.component.selected()).toBeUndefined();
+    expect(h.query('.expanded')).toBeNull();
+  });
+
+  it('still selects and expands the row on a click elsewhere', async () => {
+    const h = await renderComponent(ActionsHost);
+
+    h.queryAll<HTMLElement>('tbody tr')[1].click();
+    h.detectChanges();
+
+    expect(h.component.selected()?.name).toBe('Alpha');
+    expect(h.text('.expanded')).toBe('tools for Alpha');
+  });
+
+  it('spans the expansion and the empty message across the actions column too', async () => {
+    const h = await renderComponent(ActionsHost);
+    h.queryAll<HTMLElement>('tbody tr')[0].click();
+    h.detectChanges();
+
+    expect(h.query('.detail-row td')?.getAttribute('colspan')).toBe(String(COLUMNS.length + 2));
+
+    h.component.rows.set([]);
+    h.detectChanges();
+    expect(h.query('.empty')?.getAttribute('colspan')).toBe(String(COLUMNS.length + 2));
+  });
+});
+
+@Component({
+  imports: [DataTableComponent],
+  template: `
     <sui-data-table [rows]="rows()" [columns]="columns" [searchFields]="['name']" [pageSize]="5">
       <button toolbar class="add">Add</button>
     </sui-data-table>

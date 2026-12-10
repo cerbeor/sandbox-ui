@@ -34,6 +34,10 @@ import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
  * Rows expand from their toggle (or a click on the row), and the row whose id
  * is `activeId` is always expanded, so a page can tie expansion to selection.
  *
+ * An `#actions` template adds a last, unsortable column rendering it for each
+ * row, for buttons such as "view". Clicks in that column neither select nor
+ * expand the row.
+ *
  * Inside a container that provides DataTableToolbarHost (a card, say), the
  * toolbar and search box are shown by that host, e.g. in the card's header,
  * rather than above the rows.
@@ -113,6 +117,11 @@ import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
               </th>
             }
           }
+          @if (actionsTemplate()) {
+            <th class="actions-cell" [style.width]="actionsWidth()">
+              <span class="visually-hidden">{{ actionsHeader() }}</span>
+            </th>
+          }
         </tr>
       </ng-template>
 
@@ -147,13 +156,19 @@ import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
               }
             </td>
           }
+          @if (actionsTemplate(); as actions) {
+            <!-- The row's own click selects and expands it: not when it comes from an action. -->
+            <td class="actions-cell" (click)="$event.stopPropagation()">
+              <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{$implicit: row}" />
+            </td>
+          }
         </tr>
       </ng-template>
 
       @if (expandable()) {
         <ng-template #expandedrow let-row>
           <tr class="detail-row">
-            <td [attr.colspan]="columns().length + 1">
+            <td [attr.colspan]="columnCount()">
               <ng-container
                 [ngTemplateOutlet]="expansionTemplate()!"
                 [ngTemplateOutletContext]="{$implicit: row}"
@@ -165,7 +180,7 @@ import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
 
       <ng-template #emptymessage>
         <tr>
-          <td [attr.colspan]="columns().length + (expandable() ? 1 : 0)" class="empty">
+          <td [attr.colspan]="columnCount()" class="empty">
             {{ loading() ? loadingMessage() : searching() ? noMatchMessage() : emptyMessage() }}
           </td>
         </tr>
@@ -173,7 +188,7 @@ import {DataColumn, DataRow, DataTableToolbarHost} from './data-table.model';
 
       <ng-template #loadingbody>
         <tr>
-          <td [attr.colspan]="columns().length + (expandable() ? 1 : 0)" class="empty">
+          <td [attr.colspan]="columnCount()" class="empty">
             {{ loadingMessage() }}
           </td>
         </tr>
@@ -205,6 +220,10 @@ export class DataTableComponent<T extends DataRow = DataRow> {
 
   readonly cellTemplate = contentChild<TemplateRef<unknown>>('cell');
   readonly expansionTemplate = contentChild<TemplateRef<unknown>>('expansion');
+  readonly actionsTemplate = contentChild<TemplateRef<unknown>>('actions');
+  /** Accessible name of the actions column, whose header shows nothing. */
+  readonly actionsHeader = input('Actions');
+  readonly actionsWidth = input('4rem');
 
   readonly emptyMessage = input('Nothing to show yet.');
   /** Shown instead of emptyMessage when the search box hides every row. */
@@ -251,6 +270,11 @@ export class DataTableComponent<T extends DataRow = DataRow> {
   expandable(): boolean {
     return this.expansionTemplate() !== undefined;
   }
+
+  /** Every column shown: the declared ones, the toggle column and the actions column. */
+  protected readonly columnCount = computed(
+    () => this.columns().length + (this.expandable() ? 1 : 0) + (this.actionsTemplate() ? 1 : 0),
+  );
 
   readonly internalKeys = signal<Record<string, boolean>>({});
 
