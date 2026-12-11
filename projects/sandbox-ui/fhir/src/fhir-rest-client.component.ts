@@ -130,14 +130,14 @@ const OPERATIONS: {label: string; value: FhirRestOperation}[] = [
             />
           }
 
-          <code class="url">{{ method() }} {{ url() }}</code>
-
-          <!-- Send and Clear stay at the right edge, Send last, as in a form footer. -->
+          <!-- The request on the left; Clear and Send at the right edge, Send last, as in a form footer. -->
           <div class="actions">
-            <a [href]="metadataUrl()" target="_blank" rel="noopener">
-              <p-button label="Server metadata" icon="pi pi-external-link" severity="secondary" [text]="true" size="small" />
-            </a>
-            <span class="spacer"></span>
+            <div class="info">
+              <code class="url">{{ method() }} {{ url() }}</code>
+              <a [href]="metadataUrl()" target="_blank" rel="noopener">
+                <p-button label="Server metadata" icon="pi pi-external-link" severity="secondary" [text]="true" size="small" />
+              </a>
+            </div>
             <p-button label="Clear response" icon="pi pi-times" severity="secondary" [outlined]="true" (onClick)="response.set(null)" />
             <p-button label="Send" icon="pi pi-send" [loading]="sending()" (onClick)="send()" />
           </div>
@@ -208,6 +208,14 @@ const OPERATIONS: {label: string; value: FhirRestOperation}[] = [
     }
     .spacer {
       flex: 1;
+    }
+    .info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      flex: 1;
+      min-width: 12rem;
     }
     .empty {
       margin: 0;

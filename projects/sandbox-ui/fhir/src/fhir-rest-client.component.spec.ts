@@ -26,13 +26,14 @@ describe('FhirRestClientComponent', () => {
     expect(h.component.resourceTypes()).toEqual(['Group', 'Patient']);
   });
 
-  it('keeps Clear response and Send at the right edge, Send last', async () => {
+  it('puts the request on the left, Clear response and Send at the right edge, Send last', async () => {
     const h = await render();
     const row = h.fixture.nativeElement.querySelector('.actions') as HTMLElement;
     const children = Array.from(row.children).map((c) => c.getAttribute('label') ?? c.className ?? c.tagName);
 
-    expect(children).toEqual(['', 'spacer', 'Clear response', 'Send']);
-    expect(row.firstElementChild?.tagName).toBe('A');
+    expect(children).toEqual(['info', 'Clear response', 'Send']);
+    expect(row.querySelector('.info .url')?.textContent).toBe(`GET ${BASE}/Patient/`);
+    expect(row.querySelector('.info a')?.getAttribute('href')).toBe(`${BASE}/metadata`);
   });
 
   it('keeps default suggestions when the metadata is unusable', async () => {
